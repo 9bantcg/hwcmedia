@@ -11,22 +11,27 @@
     <h1>HWC Media</h1>
     <input id="q" type="search" placeholder="Buscar por título, actor, director, año…" autocomplete="off">
     <div class="filtros">
+      <select id="type" aria-label="Tipo">
+        <option value="">Todo</option>
+        <option value="tv">Series</option>
+        <option value="movie">Películas</option>
+      </select>
+      <button id="reload" type="button">Refrescar</button>
       <select id="sort" aria-label="Orden">
-        <option value="az">A-Z</option>
-        <option value="year">Año (recientes)</option>
-        <option value="added">Agregados (recientes)</option>
+        <option value="added" selected>Recientes</option>
+        <option value="az">Alfabético</option>
+        <option value="year">Año</option>
       </select>
       <select id="genre" aria-label="Género"></select>
       <select id="country" aria-label="País"></select>
       <button id="mode" type="button">Ver galería</button>
-      <button id="reload" type="button">Actualizar catálogo</button>
     </div>
     <p id="status" role="status">Cargando catálogo…</p>
   </header>
   <main id="results" class="list"></main>
   <div id="more"></div>
   <dialog id="detail"></dialog>
-  <footer>Datos e imágenes de <a href="https://www.themoviedb.org/" rel="noopener">TMDB</a>. Este producto usa la API de TMDB, pero no está avalado ni certificado por TMDB.</footer>
+  <dialog id="viewer" aria-label="Imagen a pantalla completa"></dialog>
   <script src="app.js"></script>
 </body>
 </html>
