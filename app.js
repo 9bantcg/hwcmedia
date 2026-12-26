@@ -5,6 +5,15 @@ let catalog = [];
 let shown = [];
 let painted = 0;
 
+// Selección del visitante: se guarda en este navegador.
+const SELECTION = 'hwc-selection';
+let selection = new Set();
+try { selection = new Set(JSON.parse(localStorage.getItem(SELECTION)) || []); } catch { /* sin almacenamiento */ }
+let onlySelected = false;
+
+const titles = x => [x.title1, x.title2, x.title3].filter(Boolean);
+const kind = x => x.type === 'tv' ? 'Serie' : 'Película';
+
 const fold = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // Lee un archivo de dentro de un ZIP, todo en memoria.
@@ -38,11 +47,12 @@ async function load() {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     catalog = JSON.parse(await unzip(await res.arrayBuffer(), 'catalog.json'));
     for (const x of catalog) {
-      x.search = fold([x.title1, x.title2, x.year, x.release_date, x.status, ...(x.countries || []),
+      x.search = fold([x.title1, x.title2, x.title3, x.year, x.release_date, x.status, ...(x.countries || []),
         ...(x.genres || []), ...(x.cast || []), ...(x.directors || []), ...(x.created_by || [])].join('\n'));
     }
     fillSelect($('genre'), 'genres', 'Todos los géneros');
     fillSelect($('country'), 'countries', 'Todos los países');
+    updateSelection();
     apply();
   } catch (e) {
     $('status').textContent = 'No se pudo cargar el catálogo (' + e.message + '). Revisa la conexión y pulsa «Refrescar».';
@@ -63,6 +73,7 @@ function apply() {
   const country = $('country').value;
   const sort = $('sort').value;
   shown = catalog.filter(x =>
+    (!onlySelected || selection.has(x.key)) &&
     (!type || x.type === type) &&
     (!genre || (x.genres || []).includes(genre)) &&
     (!country || (x.countries || []).includes(country)) &&
@@ -70,7 +81,7 @@ function apply() {
   const desc = field => (a, b) => String(b[field]).localeCompare(String(a[field]));
   shown.sort(sort === 'year' ? desc('release_date') : sort === 'added' ? desc('added')
     : (a, b) => a.title1.localeCompare(b.title1, 'es', { numeric: true, sensitivity: 'base' }));
-  $('status').textContent = `${shown.length} de ${catalog.length} títulos`;
+  showCount();
   $('results').replaceChildren();
   painted = 0;
   paint();
@@ -90,13 +101,65 @@ const versioned = (base, x, ext) => `database/${base}/${folder(x)}/${x.id}_${x.v
 function card(x) {
   const poster = x.poster ? el('img', { src: image('posters_small', x.poster), alt: '', loading: 'lazy' })
     : el('div', { className: 'noimg' });
-  const node = el('button', { type: 'button', className: 'card', title: [x.title1, x.title2].filter(Boolean).join('\n') }, poster,
-    el('div', { className: 'text' },
-      el('span', { className: 'orig', textContent: x.title1 }),
-      el('span', { textContent: x.title2 || '\u00a0' }),
-      el('span', { className: 'year', textContent: x.year })));
+  const node = el('button', { type: 'button', className: 'card', title: titles(x).join('\n') }, poster,
+    el('div', { className: 'text' }, ...titles(x).map((t, i) => el('span', { className: i ? '' : 'orig', textContent: t }))),
+    el('div', { className: 'meta' },
+      el('span', { textContent: x.year }),
+      el('span', { className: 'kind', textContent: kind(x) })));
   node.onclick = () => openDetail(x);
-  return node;
+  const pick = el('button', { type: 'button', className: 'pick' });
+  const wrap = el('div', { className: 'item' }, node, pick);
+  const mark = () => {
+    const on = selection.has(x.key);
+    pick.textContent = on ? '✓' : '+';
+    pick.title = on ? 'Quitar de la selección' : 'Agregar a la selección';
+    pick.setAttribute('aria-label', `${pick.title}: ${x.title1}`);
+    pick.setAttribute('aria-pressed', String(on));
+  };
+  pick.onclick = () => {
+    if (!selection.delete(x.key)) selection.add(x.key);
+    saveSelection();
+    mark();
+    if (onlySelected && !selection.has(x.key)) {
+      shown.splice(shown.indexOf(x), 1);
+      painted--;
+      wrap.remove();
+      showCount();
+    }
+  };
+  mark();
+  return wrap;
+}
+
+function showCount() {
+  $('status').textContent = `${shown.length} de ${catalog.length} títulos`
+    + (onlySelected ? ' · viendo tu selección' : '');
+}
+
+const selectedItems = () => catalog.filter(x => selection.has(x.key));
+
+function updateSelection() {
+  const count = selectedItems().length;
+  $('selected').textContent = onlySelected ? 'Ver todo el catálogo' : `Selección (${count})`;
+  $('selected').setAttribute('aria-pressed', String(onlySelected));
+  $('export').disabled = $('empty').disabled = !count;
+}
+
+function saveSelection() {
+  try { localStorage.setItem(SELECTION, JSON.stringify([...selection])); } catch { /* sin almacenamiento */ }
+  updateSelection();
+}
+
+// Orden del TXT: series arriba y películas abajo; dentro, por país y luego por nombre.
+function exportText() {
+  const compare = (a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
+  const country = x => (x.countries || [])[0] || '';
+  return selectedItems().sort((a, b) =>
+    (a.type === 'tv' ? 0 : 1) - (b.type === 'tv' ? 0 : 1)
+    || !country(a) - !country(b)
+    || compare(country(a), country(b))
+    || compare(a.title1, b.title1))
+    .map(x => `(${kind(x)}) ${titles(x).join(' / ')}${x.year ? ` [${x.year}]` : ''}\r\n`).join('');
 }
 
 // Se pinta por tandas para que un catálogo grande no bloquee la página.
@@ -134,10 +197,17 @@ async function openDetail(entry) {
     data ? '' : 'No se pudieron cargar los detalles. Pulsa «Refrescar» o revisa la conexión.');
 }
 
+// Quita el texto y los filtros, y sale de la vista de selección (el orden se conserva).
+function resetFilters() {
+  for (const id of ['q', 'type', 'genre', 'country']) $(id).value = '';
+  onlySelected = false;
+  updateSelection();
+}
+
 // Búsqueda nueva con el nombre de una persona: se quitan los demás filtros.
 function searchName(name) {
   $('detail').close();
-  for (const id of ['type', 'genre', 'country']) $(id).value = '';
+  resetFilters();
   $('q').value = name;
   apply();
   window.scrollTo(0, 0);
@@ -205,12 +275,11 @@ function render(x, item, overview, note) {
   row('Estado', x.status);
   people('Creada por', x.created_by);
   people('Dirección', x.directors);
-  if (item?.vote_average) row('Puntuación TMDB', Number(item.vote_average).toFixed(1));
 
   const cast = item?.cast_people || (x.cast || []).map(name => ({ name }));
   const body = el('div', { className: 'body' },
     el('h2', { textContent: x.title1 }),
-    x.title2 ? el('p', { className: 'sub', textContent: x.title2 }) : null,
+    ...titles(x).slice(1).map(t => el('p', { className: 'sub', textContent: t })),
     item?.tagline ? el('p', { className: 'tagline', textContent: item.tagline }) : null,
     note ? el('p', { className: 'note', textContent: note }) : null,
     list,
@@ -239,4 +308,19 @@ $('mode').onclick = () => {
   $('mode').textContent = grid ? 'Ver lista' : 'Ver galería';
 };
 $('reload').onclick = load;
+$('clear').onclick = () => { resetFilters(); apply(); };
+$('selected').onclick = () => { onlySelected = !onlySelected; updateSelection(); apply(); };
+$('empty').onclick = () => {
+  if (!confirm('¿Vaciar la selección?')) return;
+  selection.clear();
+  onlySelected = false;
+  saveSelection();
+  apply();
+};
+$('export').onclick = () => {
+  const url = URL.createObjectURL(new Blob(['\ufeff' + exportText()], { type: 'text/plain;charset=utf-8' }));
+  el('a', { href: url, download: 'seleccion.txt' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+updateSelection();
 load();

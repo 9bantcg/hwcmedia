@@ -5,6 +5,7 @@ header { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 1
 h1 { margin: 0 0 8px; font-size: 20px; }
 input, select, button { font: inherit; color: inherit; background: var(--panel); border: 1px solid #454854; border-radius: 6px; padding: 8px 10px; }
 button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
 #q { width: 100%; }
 .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .filtros select { min-width: 0; max-width: 100%; }
@@ -17,20 +18,31 @@ main { padding: 12px; }
 /* Ningún título se parte en dos líneas: lo que no cabe se oculta. */
 .card span { display: block; white-space: nowrap; overflow: hidden; }
 .card .orig { font-weight: 600; }
-.card .year { color: var(--muted); }
+.card .meta { color: var(--muted); }
+.card:hover .meta, .card:focus-visible .meta { color: var(--fg); }
+.item { position: relative; display: flex; min-width: 0; }
+.pick { flex: none; width: 34px; height: 34px; padding: 0; font-size: 20px; line-height: 1; }
+.pick[aria-pressed="true"], #selected[aria-pressed="true"] { background: var(--accent); border-color: #8fa8e0; }
+main.list .item { align-items: center; gap: 8px; }
 main.list .card { align-items: center; gap: 12px; }
+main.list .meta { flex: none; text-align: right; }
 main.list img, main.list .noimg { width: 52px; flex: none; }
 main.list .text { flex: 1; }
 main.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 main.grid .card { flex-direction: column; }
 main.grid img, main.grid .noimg { width: 100%; }
 main.grid .text { width: 100%; margin-top: 4px; }
+main.grid .meta { display: flex; gap: 4px; width: 100%; }
+main.grid .kind::before { content: "· "; }
+main.grid .pick { position: absolute; top: 10px; right: 10px; }
+main.grid .pick[aria-pressed="false"] { background: rgba(20, 21, 26, .85); }
 dialog { width: min(820px, 100%); max-width: 100%; max-height: 94vh; padding: 0; border: 0; border-radius: 10px; background: var(--panel); color: var(--fg); }
 dialog::backdrop { background: rgba(0, 0, 0, .75); }
 .hero { --poster: 160px; position: relative; min-height: 264px; background: var(--bg) center / cover; }
-/* Sombra tras el póster: negro al 90 % en el borde izquierdo, 0 % veinte píxeles después de la portada. */
-.hero::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--poster) + 32px);
-  background: linear-gradient(90deg, rgba(0, 0, 0, .9), rgba(0, 0, 0, 0)); }
+/* Sombra tras el póster (que va de 12 a 172 px): 60 % en el borde izquierdo, 50 % a media portada
+   y 0 % treinta y cinco píxeles después de ella. */
+.hero::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 207px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .6), rgba(0, 0, 0, .5) 92px, rgba(0, 0, 0, 0) 207px); }
 .hero img { position: relative; display: block; width: var(--poster); margin-left: 12px; padding: 12px 0; }
 .views { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 8px; }
 .views button, .close { background: rgba(20, 21, 26, .85); }
