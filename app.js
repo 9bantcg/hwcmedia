@@ -12,7 +12,12 @@ try { selection = new Set(JSON.parse(localStorage.getItem(SELECTION)) || []); } 
 let onlySelected = false;
 
 const titles = x => [x.title1, x.title2, x.title3].filter(Boolean);
-const kind = x => x.type === 'tv' ? 'Serie' : 'Película';
+const CATEGORIES = ['Dorama', 'Serie', 'Animado', 'Anime', 'Donghua', 'Película'];
+// Los catálogos anteriores no traen tipo propio.
+const kind = x => x.category || (x.type === 'tv' ? 'Serie' : 'Película');
+// 1: 0–6, 2: 7–11, 3: 12–15, 4: 16–17, 5: 18 o más, 6: sin clasificar.
+const ageGroup = ({ age }) => age === undefined || age < 0 ? '6'
+  : age < 7 ? '1' : age < 12 ? '2' : age < 16 ? '3' : age < 18 ? '4' : '5';
 
 const fold = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -47,7 +52,7 @@ async function load() {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     catalog = JSON.parse(await unzip(await res.arrayBuffer(), 'catalog.json'));
     for (const x of catalog) {
-      x.search = fold([x.title1, x.title2, x.title3, x.year, x.release_date, x.status, ...(x.countries || []),
+      x.search = fold([x.title1, x.title2, x.title3, x.year, x.release_date, x.status, kind(x), ...(x.countries || []),
         ...(x.genres || []), ...(x.cast || []), ...(x.directors || []), ...(x.created_by || [])].join('\n'));
     }
     fillSelect($('genre'), 'genres', 'Todos los géneros');
@@ -71,10 +76,12 @@ function apply() {
   const type = $('type').value;
   const genre = $('genre').value;
   const country = $('country').value;
+  const age = $('age').value;
   const sort = $('sort').value;
   shown = catalog.filter(x =>
     (!onlySelected || selection.has(x.key)) &&
-    (!type || x.type === type) &&
+    (!type || kind(x) === type) &&
+    (!age || ageGroup(x) === age) &&
     (!genre || (x.genres || []).includes(genre)) &&
     (!country || (x.countries || []).includes(country)) &&
     words.every(w => x.search.includes(w)));
@@ -108,7 +115,7 @@ function card(x) {
       el('span', { className: 'kind', textContent: kind(x) })));
   node.onclick = () => openDetail(x);
   const pick = el('button', { type: 'button', className: 'pick' });
-  const wrap = el('div', { className: 'item' }, node, pick);
+  const wrap = el('div', { className: 'item' });
   const mark = () => {
     const on = selection.has(x.key);
     pick.textContent = on ? '✓' : '+';
@@ -128,6 +135,7 @@ function card(x) {
     }
   };
   mark();
+  wrap.append(node, pick);  // la hoja de estilos lo pone antes (lista) o debajo (galería)
   return wrap;
 }
 
@@ -150,12 +158,12 @@ function saveSelection() {
   updateSelection();
 }
 
-// Orden del TXT: series arriba y películas abajo; dentro, por país y luego por nombre.
+// Orden del TXT: por tipo (en el orden de la lista de tipos); dentro, por país y luego por nombre.
 function exportText() {
   const compare = (a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
   const country = x => (x.countries || [])[0] || '';
   return selectedItems().sort((a, b) =>
-    (a.type === 'tv' ? 0 : 1) - (b.type === 'tv' ? 0 : 1)
+    CATEGORIES.indexOf(kind(a)) - CATEGORIES.indexOf(kind(b))
     || !country(a) - !country(b)
     || compare(country(a), country(b))
     || compare(a.title1, b.title1))
@@ -199,7 +207,7 @@ async function openDetail(entry) {
 
 // Quita el texto y los filtros, y sale de la vista de selección (el orden se conserva).
 function resetFilters() {
-  for (const id of ['q', 'type', 'genre', 'country']) $(id).value = '';
+  for (const id of ['q', 'type', 'genre', 'country', 'age']) $(id).value = '';
   onlySelected = false;
   updateSelection();
 }
@@ -267,7 +275,8 @@ function render(x, item, overview, note) {
     if (names?.length) list.append(el('dt', { textContent: name }),
       el('dd', {}, ...names.flatMap((n, i) => [i ? ', ' : null, nameLink(n)])));
   };
-  row('Tipo', x.type === 'tv' ? 'Serie' : 'Película');
+  row('Tipo', kind(x));
+  row('Clasificación', x.rating ? x.rating + (x.age >= 0 ? ` (${x.age}+)` : '') : 'Sin clasificar');
   row('Año', x.year);
   row('País', x.countries);
   row('Géneros', x.genres);
@@ -301,7 +310,7 @@ function render(x, item, overview, note) {
 }
 
 $('q').oninput = apply;
-for (const id of ['type', 'sort', 'genre', 'country']) $(id).onchange = apply;
+for (const id of ['type', 'sort', 'genre', 'country', 'age']) $(id).onchange = apply;
 $('mode').onclick = () => {
   const grid = $('results').classList.toggle('grid');
   $('results').classList.toggle('list', !grid);
@@ -319,7 +328,9 @@ $('empty').onclick = () => {
 };
 $('export').onclick = () => {
   const url = URL.createObjectURL(new Blob(['\ufeff' + exportText()], { type: 'text/plain;charset=utf-8' }));
-  el('a', { href: url, download: 'seleccion.txt' }).click();
+  const d = new Date(), two = n => String(n).padStart(2, '0');
+  const stamp = d.getFullYear() + [d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map(two).join('');
+  el('a', { href: url, download: `Selección-${stamp}.txt` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 updateSelection();

@@ -12,9 +12,13 @@
     <input id="q" type="search" placeholder="Buscar por título, actor, director, año…" autocomplete="off">
     <div class="filtros">
       <select id="type" aria-label="Tipo">
-        <option value="">Todo</option>
-        <option value="tv">Series</option>
-        <option value="movie">Películas</option>
+        <option value="">Todos los tipos</option>
+        <option>Dorama</option>
+        <option>Serie</option>
+        <option>Animado</option>
+        <option>Anime</option>
+        <option>Donghua</option>
+        <option>Película</option>
       </select>
       <button id="reload" type="button">Refrescar</button>
       <select id="sort" aria-label="Orden">
@@ -24,6 +28,15 @@
       </select>
       <select id="genre" aria-label="Género"></select>
       <select id="country" aria-label="País"></select>
+      <select id="age" aria-label="Edad">
+        <option value="">Todas las edades</option>
+        <option value="1">Para todos (0-6)</option>
+        <option value="2">Niños (7-11)</option>
+        <option value="3">Adolescentes (12-15)</option>
+        <option value="4">16 y 17 años</option>
+        <option value="5">Adultos (18+)</option>
+        <option value="6">Sin clasificar</option>
+      </select>
       <button id="mode" type="button">Ver galería</button>
       <button id="clear" type="button">Limpiar filtros</button>
     </div>
