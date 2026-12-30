@@ -66,3 +66,13 @@ dd { margin: 0; }
 .overview { white-space: pre-line; }
 table { border-collapse: collapse; }
 th, td { border: 1px solid #454854; padding: 4px 14px; text-align: left; }
+
+/* Edades: rango con dos topes entre el bebé y el elfo */
+.edades { max-width: 460px; margin-top: 8px; text-align: center; user-select: none; }
+.edad-barra { display: flex; align-items: center; gap: 8px; }
+.edad-icono { flex: none; width: 44px; height: 44px; padding: 3px; border-radius: 50%; background: #fff; color: #18191e; }
+.rango { position: relative; flex: 1; height: 36px; margin: 0 10px; cursor: pointer; touch-action: none; user-select: none; }
+.pista { position: absolute; top: 16px; left: 0; right: 0; height: 4px; border-radius: 2px; background: #454854; }
+.tramo { position: absolute; top: 0; bottom: 0; background: #7d9be0; }
+.tope { position: absolute; top: 8px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--fg); border: 3px solid var(--accent); }
+#ageText { display: block; color: var(--muted); font-size: 13px; }

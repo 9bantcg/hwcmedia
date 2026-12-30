@@ -15,9 +15,12 @@ const titles = x => [x.title1, x.title2, x.title3].filter(Boolean);
 const CATEGORIES = ['Dorama', 'Serie', 'Animado', 'Anime', 'Donghua', 'Película'];
 // Los catálogos anteriores no traen tipo propio.
 const kind = x => x.category || (x.type === 'tv' ? 'Serie' : 'Película');
-// 1: 0–6, 2: 7–11, 3: 12–15, 4: 16–17, 5: 18 o más, 6: sin clasificar.
-const ageGroup = ({ age }) => age === undefined || age < 0 ? '6'
-  : age < 7 ? '1' : age < 12 ? '2' : age < 16 ? '3' : age < 18 ? '4' : '5';
+// Filtro de edades: de 0 (icono del bebé) a 18+ (icono del elfo). El rango completo muestra todo, también lo sin clasificar.
+const AGE_MAX = 18;
+const ages = [0, AGE_MAX];
+const ageName = v => v === AGE_MAX ? '18+' : String(v);
+const inAges = ({ age }) => (ages[0] === 0 && ages[1] === AGE_MAX)
+  || (age >= 0 && Math.min(age, AGE_MAX) >= ages[0] && Math.min(age, AGE_MAX) <= ages[1]);
 
 const fold = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -55,6 +58,7 @@ async function load() {
       x.search = fold([x.title1, x.title2, x.title3, x.year, x.release_date, x.status, kind(x), ...(x.countries || []),
         ...(x.genres || []), ...(x.cast || []), ...(x.directors || []), ...(x.created_by || [])].join('\n'));
     }
+    fillTypes();
     fillSelect($('genre'), 'genres', 'Todos los géneros');
     fillSelect($('country'), 'countries', 'Todos los países');
     updateSelection();
@@ -62,6 +66,15 @@ async function load() {
   } catch (e) {
     $('status').textContent = 'No se pudo cargar el catálogo (' + e.message + '). Revisa la conexión y pulsa «Refrescar».';
   }
+}
+
+// Solo se ofrecen los tipos que tienen algún título en el catálogo.
+function fillTypes() {
+  const select = $('type');
+  const previous = select.value;
+  const values = CATEGORIES.filter(c => catalog.some(x => kind(x) === c));
+  select.replaceChildren(new Option('Todos los tipos', ''), ...values.map(v => new Option(v, v)));
+  select.value = values.includes(previous) ? previous : '';
 }
 
 function fillSelect(select, field, all) {
@@ -76,12 +89,11 @@ function apply() {
   const type = $('type').value;
   const genre = $('genre').value;
   const country = $('country').value;
-  const age = $('age').value;
   const sort = $('sort').value;
   shown = catalog.filter(x =>
     (!onlySelected || selection.has(x.key)) &&
     (!type || kind(x) === type) &&
-    (!age || ageGroup(x) === age) &&
+    inAges(x) &&
     (!genre || (x.genres || []).includes(genre)) &&
     (!country || (x.countries || []).includes(country)) &&
     words.every(w => x.search.includes(w)));
@@ -190,6 +202,16 @@ async function fetchItem(x) {
   return JSON.parse(await unzip(await res.arrayBuffer(), `${x.id}.json`));
 }
 
+// Sinopsis en cualquier variante del español (México, España, las demás); si no hay, la inglesa.
+function bestOverview(item) {
+  const list = item?.translations?.translations || [];
+  const pick = (lang, rank) => list
+    .filter(t => t.iso_639_1 === lang && t.data?.overview)
+    .sort((a, b) => rank(b) - rank(a))[0]?.data.overview;
+  return pick('es', t => ({ MX: 2, ES: 1 })[t.iso_3166_1] || 0)
+    || item?.overview || pick('en', t => Number(t.iso_3166_1 === 'US'));
+}
+
 async function openDetail(entry) {
   const dialog = $('detail');
   dialog.dataset.key = entry.key;
@@ -201,13 +223,14 @@ async function openDetail(entry) {
   if (!dialog.open || dialog.dataset.key !== entry.key) return;
   const data = item.status === 'fulfilled' ? item.value : null;
   const own = custom.status === 'fulfilled' ? custom.value : null;
-  render(entry, data, own !== null ? own.replace(/^\ufeff/, '') : data?.overview,
+  render(entry, data, own !== null ? own.replace(/^\ufeff/, '') : bestOverview(data),
     data ? '' : 'No se pudieron cargar los detalles. Pulsa «Refrescar» o revisa la conexión.');
 }
 
 // Quita el texto y los filtros, y sale de la vista de selección (el orden se conserva).
 function resetFilters() {
-  for (const id of ['q', 'type', 'genre', 'country', 'age']) $(id).value = '';
+  for (const id of ['q', 'type', 'genre', 'country']) $(id).value = '';
+  setAges(0, AGE_MAX);
   onlySelected = false;
   updateSelection();
 }
@@ -310,7 +333,63 @@ function render(x, item, overview, note) {
 }
 
 $('q').oninput = apply;
-for (const id of ['type', 'sort', 'genre', 'country', 'age']) $(id).onchange = apply;
+for (const id of ['type', 'sort', 'genre', 'country']) $(id).onchange = apply;
+
+function setAges(min, max) {
+  ages[0] = min;
+  ages[1] = max;
+  const range = $('age');
+  range.querySelectorAll('.tope').forEach((handle, i) => {
+    handle.style.left = `${ages[i] / AGE_MAX * 100}%`;
+    handle.setAttribute('aria-valuenow', ages[i]);
+    handle.setAttribute('aria-valuetext', ageName(ages[i]));
+  });
+  const fill = range.querySelector('.tramo');
+  fill.style.left = `${min / AGE_MAX * 100}%`;
+  fill.style.right = `${100 - max / AGE_MAX * 100}%`;
+  $('ageText').textContent = `${ageName(min)} – ${ageName(max)}`;
+}
+
+// El tope 0 es el mínimo y el 1 el máximo; ninguno pasa del otro.
+function moveAge(i, value) {
+  const v = Math.max(i ? ages[0] : 0, Math.min(i ? AGE_MAX : ages[1], value));
+  if (v === ages[i]) return;
+  setAges(i ? ages[0] : v, i ? v : ages[1]);
+  apply();
+}
+
+{
+  const range = $('age');
+  const handles = [...range.querySelectorAll('.tope')];
+  let active = -1;
+  const valueAt = e => {
+    const box = range.getBoundingClientRect();
+    return Math.round(Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * AGE_MAX);
+  };
+  // Con los dos topes juntos, cuál se mueve lo decide la dirección del arrastre.
+  const drag = e => {
+    const v = valueAt(e);
+    if (active < 0 && v !== ages[0]) active = v > ages[0] ? 1 : 0;
+    if (active >= 0) moveAge(active, v);
+  };
+  range.onpointerdown = e => {
+    const v = valueAt(e);
+    active = ages[0] === ages[1] ? -1 : Math.abs(v - ages[0]) <= Math.abs(v - ages[1]) ? 0 : 1;
+    e.preventDefault();  // sin selección de texto, que cortaría el arrastre
+    range.setPointerCapture(e.pointerId);
+    drag(e);
+  };
+  range.onpointermove = e => { if (range.hasPointerCapture(e.pointerId)) drag(e); };
+  handles.forEach((handle, i) => {
+    handle.onkeydown = e => {
+      const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, Home: -AGE_MAX, End: AGE_MAX }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      moveAge(i, ages[i] + step);
+    };
+  });
+  setAges(0, AGE_MAX);
+}
 $('mode').onclick = () => {
   const grid = $('results').classList.toggle('grid');
   $('results').classList.toggle('list', !grid);

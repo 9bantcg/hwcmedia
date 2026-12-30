@@ -13,12 +13,6 @@
     <div class="filtros">
       <select id="type" aria-label="Tipo">
         <option value="">Todos los tipos</option>
-        <option>Dorama</option>
-        <option>Serie</option>
-        <option>Animado</option>
-        <option>Anime</option>
-        <option>Donghua</option>
-        <option>Película</option>
       </select>
       <button id="reload" type="button">Refrescar</button>
       <select id="sort" aria-label="Orden">
@@ -28,17 +22,20 @@
       </select>
       <select id="genre" aria-label="Género"></select>
       <select id="country" aria-label="País"></select>
-      <select id="age" aria-label="Edad">
-        <option value="">Todas las edades</option>
-        <option value="1">Para todos (0-6)</option>
-        <option value="2">Niños (7-11)</option>
-        <option value="3">Adolescentes (12-15)</option>
-        <option value="4">16 y 17 años</option>
-        <option value="5">Adultos (18+)</option>
-        <option value="6">Sin clasificar</option>
-      </select>
       <button id="mode" type="button">Ver galería</button>
       <button id="clear" type="button">Limpiar filtros</button>
+    </div>
+    <div class="edades">
+      <div class="edad-barra">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="currentColor" stroke-linecap="round" stroke-linejoin="round" class="edad-icono" role="img" aria-label="Bebé"><path d="M84 56 C84 74.23 68.78 89 50 89 C31.22 89 16 74.23 16 56 C16 37.77 31.22 23 50 23 C68.78 23 84 37.77 84 56 Z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M16 49 C6 46 5 66 17 66" fill="none" stroke="currentColor" stroke-width="5"/><path d="M84 49 C94 46 95 66 83 66" fill="none" stroke="currentColor" stroke-width="5"/><path d="M22 36 C28 22 40 19 49 22 C47 16 50 9 59 7 C55 12 57 16 62 18 C71 21 76 27 79 37 C68 30 58 29 52 31 C44 34 32 33 22 36 Z"/><path d="M40.4 52 C40.4 54.76 38.43 57 36 57 C33.57 57 31.6 54.76 31.6 52 C31.6 49.24 33.57 47 36 47 C38.43 47 40.4 49.24 40.4 52 Z"/><path d="M68.4 52 C68.4 54.76 66.43 57 64 57 C61.57 57 59.6 54.76 59.6 52 C59.6 49.24 61.57 47 64 47 C66.43 47 68.4 49.24 68.4 52 Z"/><path d="M64 73 C64 79.9 57.73 85.5 50 85.5 C42.27 85.5 36 79.9 36 73 C36 66.1 42.27 60.5 50 60.5 C57.73 60.5 64 66.1 64 73 Z" fill="none" stroke="currentColor" stroke-width="4"/><path d="M56 74 C56 77.31 53.31 80 50 80 C46.69 80 44 77.31 44 74 C44 70.69 46.69 68 50 68 C53.31 68 56 70.69 56 74 Z" fill="none" stroke="currentColor" stroke-width="4.5"/></svg>
+        <div id="age" class="rango">
+          <div class="pista"><div class="tramo"></div></div>
+          <div class="tope" role="slider" tabindex="0" aria-label="Edad mínima" aria-valuemin="0" aria-valuemax="18"></div>
+          <div class="tope" role="slider" tabindex="0" aria-label="Edad máxima" aria-valuemin="0" aria-valuemax="18"></div>
+        </div>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="currentColor" stroke-linecap="round" stroke-linejoin="round" class="edad-icono" role="img" aria-label="Elfo"><path d="M80 56 C80 73.67 66.57 88 50 88 C33.43 88 20 73.67 20 56 C20 38.33 33.43 24 50 24 C66.57 24 80 38.33 80 56 Z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M21 48 C13 44 7 37 2 28 C3 46 9 62 23 67" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M79 48 C87 44 93 37 98 28 C97 46 91 62 77 67" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M17 56 C13 30 27 18 47 20 C45 14 49 6 59 4 C54 9 56 14 62 17 C78 20 87 34 83 56 C78 50 76 43 75 36 C64 43 47 47 31 40 C27 45 24 51 17 56 Z"/><path d="M21 64 C22 77 18 87 9 93 C21 97 32 91 34 80 C28 76 24 71 21 64 Z"/><path d="M79 64 C78 77 82 87 91 93 C79 97 68 91 66 80 C72 76 76 71 79 64 Z"/><path d="M31 56 L46 56 C46 62 43 65 38.5 65 C34 65 31 61 31 56 Z"/><path d="M54 56 L69 56 C69 61 66 65 61.5 65 C57 65 54 62 54 56 Z"/><path d="M29 56 L47 55" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M53 55 L71 56" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M32 49 C36 48 41 48 45 49" fill="none" stroke="currentColor" stroke-width="3"/><path d="M55 47 C59 43 64 43 69 46" fill="none" stroke="currentColor" stroke-width="3"/><path d="M40 71 C41 79 49 79 50 72 C51 79 59 79 60 71" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M26 68 L29 65" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M31 70 L34 67" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M66 67 L69 70" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M71 65 L74 68" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+      </div>
+      <output id="ageText"></output>
     </div>
     <div class="filtros">
       <button id="selected" type="button" aria-pressed="false">Selección (0)</button>
