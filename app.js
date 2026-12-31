@@ -48,12 +48,43 @@ async function unzip(buffer, name) {
   throw new Error('El ZIP no contiene ' + name);
 }
 
+const timeLeft = s => s < 1 ? 'menos de 1 s' : s < 60 ? `~${Math.ceil(s)} s`
+  : `~${Math.floor(s / 60)} min ${Math.ceil(s % 60)} s`;
+
+// Descarga con barra de porcentaje y estimación del tiempo que falta.
+async function download(res) {
+  // Si el servidor comprime al vuelo, el tamaño anunciado no sirve para calcular el porcentaje.
+  const total = res.headers.get('content-encoding') ? 0 : Number(res.headers.get('content-length')) || 0;
+  const reader = res.body.getReader();
+  const chunks = [];
+  const start = performance.now();
+  let done = 0;
+  for (;;) {
+    const { value, done: end } = await reader.read();
+    if (end) break;
+    chunks.push(value);
+    done += value.length;
+    if (!total) {
+      $('status').textContent = `Cargando catálogo… ${Math.round(done / 1024)} KB`;
+      continue;
+    }
+    const percent = Math.min(100, Math.floor(done * 100 / total));
+    const seconds = (performance.now() - start) / 1000;
+    $('loading').value = percent;
+    $('status').textContent = `Cargando catálogo… ${percent} %`
+      + (seconds > 0.5 && percent < 100 ? ` · faltan ${timeLeft((total - done) * seconds / done)}` : '');
+  }
+  return new Blob(chunks).arrayBuffer();
+}
+
 async function load() {
   $('status').textContent = 'Cargando catálogo…';
+  $('loading').removeAttribute('value');  // sin porcentaje hasta que responda el servidor
+  $('loading').hidden = false;
   try {
     const res = await fetch('database/catalog.zip', { cache: 'no-cache' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    catalog = JSON.parse(await unzip(await res.arrayBuffer(), 'catalog.json'));
+    catalog = JSON.parse(await unzip(await download(res), 'catalog.json'));
     for (const x of catalog) {
       x.search = fold([x.title1, x.title2, x.title3, x.year, x.release_date, x.status, kind(x), ...(x.countries || []),
         ...(x.genres || []), ...(x.cast || []), ...(x.directors || []), ...(x.created_by || [])].join('\n'));
@@ -66,6 +97,7 @@ async function load() {
   } catch (e) {
     $('status').textContent = 'No se pudo cargar el catálogo (' + e.message + '). Revisa la conexión y pulsa «Refrescar».';
   }
+  $('loading').hidden = true;
 }
 
 // Solo se ofrecen los tipos que tienen algún título en el catálogo.
@@ -412,6 +444,24 @@ $('export').onclick = () => {
   el('a', { href: url, download: `Selección-${stamp}.txt` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+// Buscador y filtros: se pliegan con la flecha y solos al bajar por la lista.
+let lastY = 0, scrolled = 0;
+function showPanel(open) {
+  $('panel').hidden = !open;
+  const button = $('toggle'), label = open ? 'Ocultar filtros' : 'Mostrar filtros';
+  button.textContent = open ? '▲' : '▼';
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.setAttribute('aria-expanded', open);
+  if (!open) $('q').blur();
+  scrolled = 0;
+}
+$('toggle').onclick = () => showPanel($('panel').hidden);
+addEventListener('scroll', () => {
+  scrolled = scrollY > lastY ? scrolled + scrollY - lastY : 0;
+  lastY = scrollY;
+  if (scrolled > 40 && !$('panel').hidden) showPanel(false);
+}, { passive: true });
 $('contact').onclick = () => $('contactDialog').showModal();
 // Un toque fuera de la ventana también la cierra.
 $('contactDialog').onclick = e => { if (e.target === e.currentTarget) e.currentTarget.close(); };

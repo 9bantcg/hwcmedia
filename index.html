@@ -25,6 +25,7 @@
 </head>
 <body>
   <header>
+    <div id="panel">
     <div class="cabecera">
       <h1>Howling Wolf &amp; Chelsea's Vault</h1>
       <button id="contact" type="button" title="Contactar a Howling Wolf &amp; Chelsea" aria-label="Contactar a Howling Wolf &amp; Chelsea">
@@ -44,7 +45,6 @@
       </select>
       <select id="genre" aria-label="Género"></select>
       <select id="country" aria-label="País"></select>
-      <button id="mode" type="button">Ver galería</button>
       <button id="clear" type="button">Limpiar filtros</button>
     </div>
     <div class="edades">
@@ -64,7 +64,13 @@
       <button id="export" type="button">Exportar TXT</button>
       <button id="empty" type="button">Vaciar selección</button>
     </div>
-    <p id="status" role="status">Cargando catálogo…</p>
+    </div>
+    <div class="estado">
+      <p id="status" role="status">Cargando catálogo…</p>
+      <button id="toggle" type="button" aria-controls="panel" aria-expanded="true" aria-label="Ocultar filtros" title="Ocultar filtros">▲</button>
+      <button id="mode" type="button">Ver galería</button>
+    </div>
+    <progress id="loading" max="100" aria-label="Carga del catálogo"></progress>
   </header>
   <main id="results" class="list"></main>
   <div id="more"></div>
