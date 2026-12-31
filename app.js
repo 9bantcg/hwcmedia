@@ -412,5 +412,8 @@ $('export').onclick = () => {
   el('a', { href: url, download: `Selección-${stamp}.txt` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+$('contact').onclick = () => $('contactDialog').showModal();
+// Un toque fuera de la ventana también la cierra.
+$('contactDialog').onclick = e => { if (e.target === e.currentTarget) e.currentTarget.close(); };
 updateSelection();
 load();

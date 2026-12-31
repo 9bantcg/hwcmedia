@@ -76,3 +76,12 @@ th, td { border: 1px solid #454854; padding: 4px 14px; text-align: left; }
 .tramo { position: absolute; top: 0; bottom: 0; background: #7d9be0; }
 .tope { position: absolute; top: 8px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--fg); border: 3px solid var(--accent); }
 #ageText { display: block; color: var(--muted); font-size: 13px; }
+
+/* Botón de contacto y su ventana */
+.cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+#contact { flex: none; display: flex; padding: 6px; border-radius: 50%; }
+#contactDialog { width: min(420px, calc(100% - 32px)); padding: 20px; }
+#contactDialog p { margin: 0 0 16px; white-space: pre-line; }
+.acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+.acciones form { margin: 0; }
+.whatsapp { padding: 9px 14px; border-radius: 6px; background: var(--accent); color: var(--fg); font-weight: 600; text-decoration: none; }

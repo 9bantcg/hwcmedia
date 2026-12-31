@@ -3,12 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HWC Media</title>
+  <title>Howling Wolf &amp; Chelsea's Vault</title>
+  <meta name="description" content="El baúl de películas, series, anime y doramas de Howling Wolf &amp; Chelsea. Arma aquí tu selección de qué quieres ver.">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://9bantcg.github.io/hwcmedia/">
+  <meta property="og:title" content="Howling Wolf &amp; Chelsea's Vault">
+  <meta property="og:description" content="El baúl de películas, series, anime y doramas de Howling Wolf &amp; Chelsea. Arma aquí tu selección de qué quieres ver.">
+  <meta property="og:image" content="https://9bantcg.github.io/hwcmedia/og-image.jpg">
+  <meta property="og:image:secure_url" content="https://9bantcg.github.io/hwcmedia/og-image.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Howling Wolf &amp; Chelsea's Vault">
+  <meta name="twitter:description" content="El baúl de películas, series, anime y doramas de Howling Wolf &amp; Chelsea. Arma aquí tu selección de qué quieres ver.">
+  <meta name="twitter:image" content="https://9bantcg.github.io/hwcmedia/og-image.jpg">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>HWC Media</h1>
+    <div class="cabecera">
+      <h1>Howling Wolf &amp; Chelsea's Vault</h1>
+      <button id="contact" type="button" title="Contactar a Howling Wolf &amp; Chelsea" aria-label="Contactar a Howling Wolf &amp; Chelsea">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+      </button>
+    </div>
     <input id="q" type="search" placeholder="Buscar por título, actor, director, año…" autocomplete="off">
     <div class="filtros">
       <select id="type" aria-label="Tipo">
@@ -48,6 +70,17 @@
   <div id="more"></div>
   <dialog id="detail"></dialog>
   <dialog id="viewer" aria-label="Imagen a pantalla completa"></dialog>
+  <dialog id="contactDialog" aria-label="Contacto">
+    <p>Contacta a Howling Wolf &amp; Chelsea por WhatsApp.
+
+Recuerda enviarle tu selección de contenido. Puedes guardarla en un TXT con el botón "Exportar TXT".
+
+Si tienes alguna duda, pregunta sin pena.</p>
+    <div class="acciones">
+      <form method="dialog"><button>Cerrar</button></form>
+      <a class="whatsapp" href="https://wa.me/5355786521" target="_blank" rel="noopener">Contactar por WhatsApp</a>
+    </div>
+  </dialog>
   <script src="app.js"></script>
 </body>
 </html>
