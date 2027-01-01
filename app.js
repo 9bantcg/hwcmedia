@@ -292,11 +292,77 @@ function person(p) {
   return node;
 }
 
+// Imagen a pantalla completa: dos dedos (o la rueda) para acercar, arrastrar para moverse.
 function showFull(src, alt) {
   const viewer = $('viewer');
   const close = el('button', { type: 'button', className: 'close', textContent: 'Cerrar' });
-  viewer.replaceChildren(el('img', { src, alt }), close);
-  viewer.onclick = () => viewer.close();
+  const img = el('img', { src, alt, draggable: false });
+  const fingers = new Map();
+  let zoom = 1, x = 0, y = 0, moved = false;
+
+  const place = () => {
+    if (!img.naturalWidth) return;
+    const w = viewer.clientWidth, h = viewer.clientHeight;
+    const fit = Math.min(w / img.naturalWidth, h / img.naturalHeight) || 0;
+    const maxX = Math.max(0, (img.naturalWidth * fit * zoom - w) / 2);
+    const maxY = Math.max(0, (img.naturalHeight * fit * zoom - h) / 2);
+    x = Math.max(-maxX, Math.min(maxX, x));
+    y = Math.max(-maxY, Math.min(maxY, y));
+    img.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+  };
+  // El punto (cx, cy) de la pantalla se queda en su sitio al cambiar el zoom.
+  const zoomAt = (factor, cx, cy) => {
+    const next = Math.max(1, Math.min(5, zoom * factor));
+    const px = cx - viewer.clientWidth / 2, py = cy - viewer.clientHeight / 2;
+    x = px - (px - x) * next / zoom;
+    y = py - (py - y) * next / zoom;
+    zoom = next;
+  };
+  // Centro de los dedos y separación entre los dos primeros.
+  const state = () => {
+    const all = [...fingers.values()];
+    return {
+      x: all.reduce((n, p) => n + p.x, 0) / all.length,
+      y: all.reduce((n, p) => n + p.y, 0) / all.length,
+      gap: all.length > 1 ? Math.hypot(all[0].x - all[1].x, all[0].y - all[1].y) : 0
+    };
+  };
+
+  viewer.onpointerdown = e => {
+    if (e.target === close) return;
+    if (e.isPrimary) {
+      fingers.clear();
+      moved = false;
+    }
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY });
+    if (fingers.size > 1) moved = true;
+    viewer.setPointerCapture(e.pointerId);
+  };
+  viewer.onpointermove = e => {
+    const finger = fingers.get(e.pointerId);
+    if (!finger) return;
+    const before = state();
+    finger.x = e.clientX;
+    finger.y = e.clientY;
+    const after = state();
+    if (Math.hypot(finger.x - finger.startX, finger.y - finger.startY) > 8) moved = true;
+    if (!moved) return;
+    if (before.gap && after.gap) zoomAt(after.gap / before.gap, before.x, before.y);
+    x += after.x - before.x;
+    y += after.y - before.y;
+    place();
+  };
+  viewer.onpointerup = viewer.onpointercancel = e => fingers.delete(e.pointerId);
+  viewer.onwheel = e => {
+    e.preventDefault();
+    zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY);
+    place();
+  };
+  viewer.onclick = e => {
+    if (e.target === close || !moved) viewer.close();
+  };
+
+  viewer.replaceChildren(img, close);
   viewer.showModal();
 }
 
@@ -312,7 +378,12 @@ function render(x, item, overview, note) {
     views.append(button);
   };
   if (x.poster) {
-    hero.append(el('img', { src: image('posters', x.poster), alt: 'Póster de ' + x.title1 }));
+    // Hasta que cargue el póster grande se muestra la miniatura.
+    const full = new Image();
+    full.src = image('posters', x.poster);
+    const cover = el('img', { src: full.complete ? full.src : image('posters_small', x.poster), alt: 'Póster de ' + x.title1 });
+    full.onload = () => { cover.src = full.src; };
+    hero.append(cover);
     viewButton('Ver portada', 'posters', x.poster);
   }
   if (x.backdrop) {

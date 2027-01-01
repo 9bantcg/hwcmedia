@@ -25,14 +25,17 @@
 </head>
 <body>
   <header>
-    <div id="panel">
     <div class="cabecera">
       <h1>Howling Wolf &amp; Chelsea's Vault</h1>
       <button id="contact" type="button" title="Contactar a Howling Wolf &amp; Chelsea" aria-label="Contactar a Howling Wolf &amp; Chelsea">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
       </button>
     </div>
-    <input id="q" type="search" placeholder="Buscar por título, actor, director, año…" autocomplete="off">
+    <div id="panel">
+    <div class="busqueda">
+      <input id="q" type="search" placeholder="Buscar por título, actor, director, año…" autocomplete="off">
+      <button id="clear" type="button">Limpiar<br>filtros</button>
+    </div>
     <div class="filtros">
       <select id="type" aria-label="Tipo">
         <option value="">Todos los tipos</option>
@@ -45,7 +48,6 @@
       </select>
       <select id="genre" aria-label="Género"></select>
       <select id="country" aria-label="País"></select>
-      <button id="clear" type="button">Limpiar filtros</button>
     </div>
     <div class="edades">
       <div class="edad-barra">
@@ -77,9 +79,11 @@
   <dialog id="detail"></dialog>
   <dialog id="viewer" aria-label="Imagen a pantalla completa"></dialog>
   <dialog id="contactDialog" aria-label="Contacto">
-    <p>Contacta a Howling Wolf &amp; Chelsea por WhatsApp.
+    <p>Contacta con nosotros por WhatsApp.
 
-Recuerda enviarle tu selección de contenido. Puedes guardarla en un TXT con el botón "Exportar TXT".
+Recuerda enviarnos tu selección de contenido.
+
+Puedes guardarla en un TXT con el botón "Exportar TXT".
 
 Si tienes alguna duda, pregunta sin pena.</p>
     <div class="acciones">
