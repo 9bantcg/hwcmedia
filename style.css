@@ -14,7 +14,16 @@ button:disabled { opacity: .5; cursor: default; }
 .estado { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 #status { flex: 1; min-width: 0; margin: 0; color: var(--muted); font-size: 13px; }
 #toggle { min-width: 44px; }
-#panel[hidden], #loading[hidden] { display: none; }
+#loading[hidden], #loadinfo[hidden] { display: none; }
+#loadinfo { display: flex; margin-top: 4px; font-size: 12px; color: var(--muted); }
+#loadinfo span { flex: 1; text-align: center; white-space: nowrap; }
+#loadinfo span:first-child { flex: .6; text-align: left; }
+#loadinfo span:last-child { text-align: right; }
+/* Plegado: se recorta por arriba, así parece deslizarse bajo el título. */
+#panel { display: flex; flex-direction: column; justify-content: flex-end; }
+#panel.plegando { overflow: hidden; }
+.dentro { display: flow-root; flex: none; }
+html.cerrado { overscroll-behavior-y: contain; }  /* tirar desde arriba abre los filtros, no recarga */
 #loading { display: block; width: 100%; height: 6px; margin-top: 8px; accent-color: #7d9be0; }
 html { overflow-anchor: none; }  /* al plegar los filtros, la lista sigue justo debajo */
 main { padding: 12px; }
@@ -28,32 +37,36 @@ main { padding: 12px; }
 .card .meta { color: var(--muted); }
 .card:hover .meta, .card:focus-visible .meta { color: var(--fg); }
 .item { position: relative; display: flex; min-width: 0; }
-.pick { flex: none; width: 34px; height: 34px; padding: 0; font-size: 20px; line-height: 1; }
+.pick { flex: none; padding: 0; font-size: 20px; line-height: 1; }
+.item { border-radius: 8px; }
+.item.sel { background: #353845; }
 .pick[aria-pressed="true"], #selected[aria-pressed="true"] { background: var(--accent); border-color: #8fa8e0; }
-main.list .item { align-items: center; gap: 8px; }
-main.list .pick { order: -1; }
+main.list .item { align-items: stretch; gap: 8px; }
+main.list .pick { order: -1; width: 26px; margin: 4px 0; }
 main.list .card { align-items: center; gap: 12px; }
 main.list .meta { flex: none; text-align: right; }
 main.list img, main.list .noimg { width: 52px; flex: none; }
 main.list .text { flex: 1; }
 main.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-main.grid .card { flex-direction: column; }
+main.grid .card { flex: 1; flex-direction: column; justify-content: flex-start; }
 main.grid img, main.grid .noimg { width: 100%; }
 main.grid .text { width: 100%; margin-top: 4px; }
 main.grid .meta { display: flex; gap: 4px; width: 100%; }
 main.grid .kind::before { content: "· "; }
-main.grid .item { flex-direction: column; align-items: flex-start; }
-main.grid .pick { margin: 0 0 4px 6px; }
+main.grid .item { flex-direction: column; align-items: stretch; }
+main.grid .pick { height: 26px; margin: 0 6px 6px; }
 dialog { width: min(820px, 100%); max-width: 100%; max-height: 94vh; padding: 0; border: 0; border-radius: 10px; background: var(--panel); color: var(--fg); }
 dialog::backdrop { background: rgba(0, 0, 0, .75); }
-.hero { --poster: 160px; position: relative; min-height: 264px; background: var(--bg) center / cover; }
+.hero { --poster: 160px; display: flow-root; position: relative; min-height: 264px; background: var(--bg) center / cover; }
 /* Sombra tras el póster (que va de 12 a 172 px): 60 % en el borde izquierdo, 50 % a media portada
    y 0 % treinta y cinco píxeles después de ella. */
 .hero::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 207px;
   background: linear-gradient(90deg, rgba(0, 0, 0, .6), rgba(0, 0, 0, .5) 92px, rgba(0, 0, 0, 0) 207px); }
-.hero img { position: relative; display: block; width: var(--poster); margin-left: 12px; padding: 12px 0; }
-.views { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 8px; }
-.views button, .close { background: rgba(20, 21, 26, .85); }
+.hero .cover { position: relative; display: block; width: var(--poster); margin: 12px 0 12px 12px; padding: 0;
+  border: 2px solid rgba(0, 0, 0, .55); border-radius: 6px; overflow: hidden; background: none; cursor: zoom-in; }
+.hero .cover img { display: block; width: 100%; }
+.hero.fondo { cursor: zoom-in; }
+.close { background: rgba(20, 21, 26, .85); }
 .close { position: absolute; top: 8px; right: 8px; }
 #viewer { width: 100vw; height: 100vh; height: 100dvh; max-width: 100vw; max-height: none; border-radius: 0; background: #000; }
 #viewer { overflow: hidden; touch-action: none; user-select: none; }

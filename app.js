@@ -51,6 +51,15 @@ async function unzip(buffer, name) {
 const timeLeft = s => s < 1 ? 'menos de 1 s' : s < 60 ? `~${Math.ceil(s)} s`
   : `~${Math.floor(s / 60)} min ${Math.ceil(s % 60)} s`;
 
+const size = n => n < 1048576 ? `${Math.round(n / 1024)} KB`
+  : `${(n / 1048576).toFixed(1).replace('.', ',')} MB`;
+
+// Bajo la barra: porcentaje, descargado / total y tiempo restante.
+function loadInfo(...texts) {
+  [...$('loadinfo').children].forEach((span, i) => { span.textContent = texts[i] || ''; });
+  $('loadinfo').hidden = !texts.length;
+}
+
 // Descarga con barra de porcentaje y estimación del tiempo que falta.
 async function download(res) {
   // Si el servidor comprime al vuelo, el tamaño anunciado no sirve para calcular el porcentaje.
@@ -65,14 +74,14 @@ async function download(res) {
     chunks.push(value);
     done += value.length;
     if (!total) {
-      $('status').textContent = `Cargando catálogo… ${Math.round(done / 1024)} KB`;
+      loadInfo('', size(done));
       continue;
     }
     const percent = Math.min(100, Math.floor(done * 100 / total));
     const seconds = (performance.now() - start) / 1000;
     $('loading').value = percent;
-    $('status').textContent = `Cargando catálogo… ${percent} %`
-      + (seconds > 0.5 && percent < 100 ? ` · faltan ${timeLeft((total - done) * seconds / done)}` : '');
+    loadInfo(`${percent} %`, `${size(done)} / ${size(total)}`,
+      seconds > 0.5 && percent < 100 ? `faltan ${timeLeft((total - done) * seconds / done)}` : '');
   }
   return new Blob(chunks).arrayBuffer();
 }
@@ -81,6 +90,7 @@ async function load() {
   $('status').textContent = 'Cargando catálogo…';
   $('loading').removeAttribute('value');  // sin porcentaje hasta que responda el servidor
   $('loading').hidden = false;
+  loadInfo();
   try {
     const res = await fetch('database/catalog.zip', { cache: 'no-cache' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -98,6 +108,7 @@ async function load() {
     $('status').textContent = 'No se pudo cargar el catálogo (' + e.message + '). Revisa la conexión y pulsa «Refrescar».';
   }
   $('loading').hidden = true;
+  loadInfo();
 }
 
 // Solo se ofrecen los tipos que tienen algún título en el catálogo.
@@ -166,6 +177,7 @@ function card(x) {
     pick.title = on ? 'Quitar de la selección' : 'Agregar a la selección';
     pick.setAttribute('aria-label', `${pick.title}: ${x.title1}`);
     pick.setAttribute('aria-pressed', String(on));
+    wrap.classList.toggle('sel', on);
   };
   pick.onclick = () => {
     if (!selection.delete(x.key)) selection.add(x.key);
@@ -371,26 +383,25 @@ function render(x, item, overview, note) {
   const close = el('button', { type: 'button', className: 'close', textContent: 'Cerrar' });
   close.onclick = () => dialog.close();
   const hero = el('div', { className: 'hero' });
-  const views = el('div', { className: 'views' });
-  const viewButton = (label, dir, stem) => {
-    const button = el('button', { type: 'button', textContent: label });
-    button.onclick = () => showFull(image(dir, stem), `${label}: ${x.title1}`);
-    views.append(button);
-  };
+  // Tocar la portada o el fondo los abre a pantalla completa.
+  const show = (label, dir, stem) => showFull(image(dir, stem), `${label}: ${x.title1}`);
   if (x.poster) {
     // Hasta que cargue el póster grande se muestra la miniatura.
     const full = new Image();
     full.src = image('posters', x.poster);
-    const cover = el('img', { src: full.complete ? full.src : image('posters_small', x.poster), alt: 'Póster de ' + x.title1 });
-    full.onload = () => { cover.src = full.src; };
+    const img = el('img', { src: full.complete ? full.src : image('posters_small', x.poster), alt: 'Póster de ' + x.title1 });
+    full.onload = () => { img.src = full.src; };
+    const cover = el('button', { type: 'button', className: 'cover', title: 'Ver portada' }, img);
+    cover.onclick = () => show('Portada', 'posters', x.poster);
     hero.append(cover);
-    viewButton('Ver portada', 'posters', x.poster);
   }
   if (x.backdrop) {
     hero.style.backgroundImage = `url("${image('backdrops', x.backdrop)}")`;
-    viewButton('Ver fondo', 'backdrops', x.backdrop);
+    hero.classList.add('fondo');
+    hero.title = 'Ver fondo';
+    hero.onclick = e => { if (e.target === hero) show('Fondo', 'backdrops', x.backdrop); };
   }
-  hero.append(views, close);
+  hero.append(close);
 
   const list = el('dl');
   const row = (name, value) => {
@@ -515,24 +526,81 @@ $('export').onclick = () => {
   el('a', { href: url, download: `Selección-${stamp}.txt` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-// Buscador y filtros: se pliegan con la flecha y solos al bajar por la lista.
-let lastY = 0, scrolled = 0;
-function showPanel(open) {
-  $('panel').hidden = !open;
-  const button = $('toggle'), label = open ? 'Ocultar filtros' : 'Mostrar filtros';
+// Buscador y filtros: al bajar por la lista se pliegan al ritmo del dedo; al llegar arriba vuelven.
+// hidden: píxeles plegados. spacer: margen que compensa lo plegado al desplazarse, para que la
+// lista no avance el doble.
+let lastY = 0, hidden = 0, spacer = 0, animation = 0;
+const panelHeight = () => $('panel').firstElementChild.offsetHeight;
+function placePanel() {
+  const panel = $('panel'), full = panelHeight();
+  hidden = Math.max(0, Math.min(full, hidden));
+  spacer = Math.max(0, Math.min(spacer, hidden));
+  const closed = hidden > 0 && hidden >= full;
+  panel.style.height = hidden ? `${full - hidden}px` : '';
+  panel.style.visibility = closed ? 'hidden' : '';
+  panel.classList.toggle('plegando', hidden > 0);
+  document.querySelector('header').style.marginBottom = spacer ? `${spacer}px` : '';
+  document.documentElement.classList.toggle('cerrado', closed);
+  const open = hidden < full / 2, button = $('toggle'), label = open ? 'Ocultar filtros' : 'Mostrar filtros';
   button.textContent = open ? '▲' : '▼';
   button.title = label;
   button.setAttribute('aria-label', label);
   button.setAttribute('aria-expanded', open);
-  if (!open) $('q').blur();
-  scrolled = 0;
+  if (closed && document.activeElement === $('q')) $('q').blur();
 }
-$('toggle').onclick = () => showPanel($('panel').hidden);
+// Con la flecha (o al terminar un gesto) el panel se desliza solo.
+function showPanel(open) {
+  cancelAnimationFrame(animation);
+  const from = hidden, to = open ? 0 : panelHeight(), start = performance.now();
+  const step = now => {
+    const t = Math.max(0, Math.min(1, (now - start) / 220));
+    hidden = from + (to - from) * (1 - (1 - t) ** 3);
+    spacer = Math.min(hidden, scrollY);
+    placePanel();
+    if (t < 1) animation = requestAnimationFrame(step);
+  };
+  animation = requestAnimationFrame(step);
+}
+$('toggle').onclick = () => showPanel(hidden >= panelHeight() / 2);
 addEventListener('scroll', () => {
-  scrolled = scrollY > lastY ? scrolled + scrollY - lastY : 0;
-  lastY = scrollY;
-  if (scrolled > 40 && !$('panel').hidden) showPanel(false);
+  const y = Math.max(0, scrollY), delta = y - lastY;
+  lastY = y;
+  if (delta > 0) {
+    cancelAnimationFrame(animation);
+    const more = Math.min(delta, panelHeight() - hidden);
+    hidden += more;
+    spacer += more;
+  } else if (spacer > y) {
+    hidden -= spacer - y;
+    spacer = y;
+  } else return;
+  placePanel();
 }, { passive: true });
+// Ya arriba del todo, seguir tirando (o girar la rueda) también lo abre.
+addEventListener('wheel', e => {
+  if (scrollY > 0 || e.deltaY >= 0 || !hidden || e.target.closest('dialog')) return;
+  cancelAnimationFrame(animation);
+  hidden += e.deltaY;
+  placePanel();
+}, { passive: true });
+let pull = null;
+addEventListener('touchstart', e => {
+  pull = scrollY <= 0 && hidden && e.touches.length === 1 && !e.target.closest('dialog')
+    ? { y: e.touches[0].clientY, hidden } : null;
+}, { passive: true });
+addEventListener('touchmove', e => {
+  if (!pull || scrollY > 0) return;
+  const moved = e.touches[0].clientY - pull.y;
+  if (moved <= 0) return;
+  cancelAnimationFrame(animation);
+  hidden = pull.hidden - moved;
+  placePanel();
+}, { passive: true });
+addEventListener('touchend', () => {
+  if (pull && hidden && hidden < pull.hidden) showPanel(pull.hidden - hidden > 30);
+  pull = null;
+}, { passive: true });
+addEventListener('resize', () => { if (hidden) placePanel(); });
 $('contact').onclick = () => $('contactDialog').showModal();
 // Un toque fuera de la ventana también la cierra.
 $('contactDialog').onclick = e => { if (e.target === e.currentTarget) e.currentTarget.close(); };
