@@ -305,10 +305,14 @@ function person(p) {
 }
 
 // Imagen a pantalla completa: dos dedos (o la rueda) para acercar, arrastrar para moverse.
-function showFull(src, alt) {
+function showFull(src, alt, small) {
   const viewer = $('viewer');
   const close = el('button', { type: 'button', className: 'close', textContent: 'Cerrar' });
-  const img = el('img', { src, alt, draggable: false });
+  // Mientras baja la imagen grande se muestra la miniatura, si la hay.
+  const full = new Image();
+  full.src = src;
+  const img = el('img', { src: small && !full.complete ? small : src, alt, draggable: false });
+  if (small && !full.complete) full.onload = () => { img.src = src; };
   const fingers = new Map();
   let zoom = 1, x = 0, y = 0, moved = false;
 
@@ -322,6 +326,7 @@ function showFull(src, alt) {
     y = Math.max(-maxY, Math.min(maxY, y));
     img.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
   };
+  img.onload = place;
   // El punto (cx, cy) de la pantalla se queda en su sitio al cambiar el zoom.
   const zoomAt = (factor, cx, cy) => {
     const next = Math.max(1, Math.min(5, zoom * factor));
@@ -384,7 +389,7 @@ function render(x, item, overview, note) {
   close.onclick = () => dialog.close();
   const hero = el('div', { className: 'hero' });
   // Tocar la portada o el fondo los abre a pantalla completa.
-  const show = (label, dir, stem) => showFull(image(dir, stem), `${label}: ${x.title1}`);
+  const show = (label, dir, stem, small) => showFull(image(dir, stem), `${label}: ${x.title1}`, small);
   if (x.poster) {
     // Hasta que cargue el póster grande se muestra la miniatura.
     const full = new Image();
@@ -392,7 +397,7 @@ function render(x, item, overview, note) {
     const img = el('img', { src: full.complete ? full.src : image('posters_small', x.poster), alt: 'Póster de ' + x.title1 });
     full.onload = () => { img.src = full.src; };
     const cover = el('button', { type: 'button', className: 'cover', title: 'Ver portada' }, img);
-    cover.onclick = () => show('Portada', 'posters', x.poster);
+    cover.onclick = () => show('Portada', 'posters', x.poster, image('posters_small', x.poster));
     hero.append(cover);
   }
   if (x.backdrop) {
