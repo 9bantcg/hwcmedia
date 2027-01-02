@@ -36,11 +36,10 @@
       <input id="q" type="search" placeholder="Buscar por título, actor, director, año…" autocomplete="off">
       <button id="clear" type="button">Limpiar<br>filtros</button>
     </div>
-    <div class="filtros">
+    <div class="filtros dos">
       <select id="type" aria-label="Tipo">
         <option value="">Todos los tipos</option>
       </select>
-      <button id="reload" type="button">Refrescar</button>
       <select id="sort" aria-label="Orden">
         <option value="added" selected>Recientes</option>
         <option value="az">Alfabético</option>
@@ -61,7 +60,11 @@
       </div>
       <output id="ageText"></output>
     </div>
-    <div class="filtros">
+    <div class="principales">
+      <button id="reload" type="button">Refrescar listado</button>
+      <button id="getapp" type="button" hidden><span aria-live="polite">Descargar aplicación</span></button>
+    </div>
+    <div class="filtros tres">
       <button id="selected" type="button" aria-pressed="false">Selección (0)</button>
       <button id="export" type="button">Exportar TXT</button>
       <button id="empty" type="button">Vaciar selección</button>

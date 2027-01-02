@@ -160,6 +160,24 @@ const folder = x => x.type === 'tv' ? 'tv' : 'movies';
 // El número de versión va en el nombre: un título cambiado es un archivo nuevo.
 const versioned = (base, x, ext) => `database/${base}/${folder(x)}/${x.id}_${x.v}.${ext}`;
 
+// Marca o desmarca un título, desde la lista o desde su ficha.
+function toggleSelected(x) {
+  if (!selection.delete(x.key)) selection.add(x.key);
+  saveSelection();
+  for (const node of $('results').children) if (node.entry === x) node.mark();
+}
+
+// Viendo solo la selección, quita de la lista lo desmarcado.
+function pruneSelected() {
+  for (const node of [...$('results').children]) {
+    if (selection.has(node.entry.key)) continue;
+    shown.splice(shown.indexOf(node.entry), 1);
+    painted--;
+    node.remove();
+  }
+  showCount();
+}
+
 function card(x) {
   const poster = x.poster ? el('img', { src: image('posters_small', x.poster), alt: '', loading: 'lazy' })
     : el('div', { className: 'noimg' });
@@ -180,16 +198,11 @@ function card(x) {
     wrap.classList.toggle('sel', on);
   };
   pick.onclick = () => {
-    if (!selection.delete(x.key)) selection.add(x.key);
-    saveSelection();
-    mark();
-    if (onlySelected && !selection.has(x.key)) {
-      shown.splice(shown.indexOf(x), 1);
-      painted--;
-      wrap.remove();
-      showCount();
-    }
+    toggleSelected(x);
+    if (onlySelected) pruneSelected();
   };
+  wrap.entry = x;
+  wrap.mark = mark;
   mark();
   wrap.append(node, pick);  // la hoja de estilos lo pone antes (lista) o debajo (galería)
   return wrap;
@@ -427,11 +440,21 @@ function render(x, item, overview, note) {
   people('Creada por', x.created_by);
   people('Dirección', x.directors);
 
+  const choose = el('button', { type: 'button', className: 'choose' });
+  const markChoose = () => {
+    const on = selection.has(x.key);
+    choose.textContent = on ? '✓ En la selección · Quitar' : '+ Agregar a la selección';
+    choose.setAttribute('aria-pressed', String(on));
+  };
+  choose.onclick = () => { toggleSelected(x); markChoose(); };
+  markChoose();
+
   const cast = item?.cast_people || (x.cast || []).map(name => ({ name }));
   const body = el('div', { className: 'body' },
     el('h2', { textContent: x.title1 }),
     ...titles(x).slice(1).map(t => el('p', { className: 'sub', textContent: t })),
     item?.tagline ? el('p', { className: 'tagline', textContent: item.tagline }) : null,
+    choose,
     note ? el('p', { className: 'note', textContent: note }) : null,
     list,
     cast.length ? el('h3', { textContent: 'Reparto' }) : null,
@@ -516,6 +539,8 @@ $('mode').onclick = () => {
 };
 $('reload').onclick = load;
 $('clear').onclick = () => { resetFilters(); apply(); };
+// La lista se ajusta al cerrar la ficha, por si se desmarcó y volvió a marcar.
+$('detail').addEventListener('close', () => { if (onlySelected) pruneSelected(); });
 $('selected').onclick = () => { onlySelected = !onlySelected; updateSelection(); apply(); };
 $('empty').onclick = () => {
   if (!confirm('¿Vaciar la selección?')) return;
@@ -609,5 +634,63 @@ addEventListener('resize', () => { if (hidden) placePanel(); });
 $('contact').onclick = () => $('contactDialog').showModal();
 // Un toque fuera de la ventana también la cierra.
 $('contactDialog').onclick = e => { if (e.target === e.currentTarget) e.currentTarget.close(); };
+// En Android se ofrece la app: el APK publicado en el sitio, guardado como hwc-vault-[commit].apk.
+async function publishedCommit() {
+  const res = await fetch('commit_apk.txt', { cache: 'no-store' });
+  const commit = res.ok ? (await res.text()).trim() : '';
+  if (!/^[0-9a-f]{7,40}$/.test(commit)) throw new Error('sin APK publicado');
+  return commit;
+}
+
+async function offerApp() {
+  if (!/Android/i.test(navigator.userAgent)) return;
+  try { await publishedCommit(); } catch { return; }  // si no hay APK, no hay botón
+  const button = $('getapp'), text = button.firstElementChild;
+  let busy = false, file = null;
+  const save = () => {
+    const link = el('a', { href: file.url, download: file.name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+  };
+  button.onclick = async () => {
+    if (busy) return;
+    if (file) return save();
+    busy = true;
+    button.classList.add('bajando');
+    button.style.setProperty('--done', 0);
+    text.textContent = 'Conectando…';
+    try {
+      const commit = await publishedCommit();
+      const res = await fetch('hwc-vault.apk?v=' + commit, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const total = res.headers.get('content-encoding') ? 0 : Number(res.headers.get('content-length')) || 0;
+      const reader = res.body.getReader();
+      const chunks = [];
+      let done = 0;
+      for (;;) {
+        const { value, done: end } = await reader.read();
+        if (end) break;
+        chunks.push(value);
+        done += value.length;
+        if (total) button.style.setProperty('--done', Math.min(100, done * 100 / total));
+        text.textContent = total ? `${size(done)} / ${size(total)}` : size(done);
+      }
+      if (total && done !== total) throw new Error('descarga incompleta');
+      const blob = new Blob(chunks, { type: 'application/vnd.android.package-archive' });
+      file = { url: URL.createObjectURL(blob), name: `hwc-vault-${commit}.apk` };
+      button.style.setProperty('--done', 100);
+      text.textContent = `Descargada · ${size(done)}`;
+      save();
+    } catch {
+      text.textContent = 'Falló la descarga · Reintentar';
+    }
+    button.classList.toggle('bajando', !!file);
+    busy = false;
+  };
+  button.hidden = false;
+}
+offerApp();
+
 updateSelection();
 load();
